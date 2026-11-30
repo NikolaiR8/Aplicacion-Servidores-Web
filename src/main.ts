@@ -4,6 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpErrorFilter } from './common/filters/http-error.filter.js';
 import { TimingInterceptor } from './common/interceptors/timing.interceptor.js';
+import { configureSwagger } from './common/configure-swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -31,6 +32,8 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
+
+  configureSwagger(app);
 
   await app.listen(port);
 }

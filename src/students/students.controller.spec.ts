@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsController } from './students.controller.js';
 import { StudentsService } from './students.service.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
@@ -16,11 +18,17 @@ describe('StudentsController', () => {
             findOne: vi.fn(),
             create: vi.fn(),
             update: vi.fn(),
+            changeStatus: vi.fn(),
             remove: vi.fn(),
           },
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<StudentsController>(StudentsController);
   });

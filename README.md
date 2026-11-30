@@ -1,6 +1,17 @@
 # CourseHub API - Aplicaciones para el Servidor Web
 
-API RESTful desarrollada con **NestJS**, **TypeORM** y **PostgreSQL** para la gestión académica de cursos, estudiantes y matrículas. Proyecto Integrador · Etapa 2 (Semanas 5 a 7).
+API RESTful desarrollada con **NestJS**, **TypeORM** y **PostgreSQL** para la gestión académica de cursos, estudiantes y matrículas. Proyecto Integrador · Etapa 3, sobre la base de las etapas anteriores.
+
+El informe Word de la Etapa 3 está en [`docs/Proyecto-Integrador-Etapa-3-CourseHub.docx`](./docs/Proyecto-Integrador-Etapa-3-CourseHub.docx). Sustituye los campos de nombres del grupo y agrega las capturas requeridas antes de entregarlo.
+
+### Registro de cambios · Etapa 3
+
+- Se documentaron permisos explícitos para cursos, estudiantes, matrículas y roles de usuario, además de conservar la regla de propiedad del docente en la actualización de cursos.
+- Se habilitó Swagger/OpenAPI con autenticación Bearer, DTOs, parámetros, ejemplos y respuestas en `http://localhost:3000/api/docs`.
+- Se añadieron pruebas unitarias Jest de reglas de matrículas y pruebas e2e de validación, registro/login, roles, propiedad y documentación.
+- Se mantuvieron el filtro global de errores, `ValidationPipe`, el interceptor de tiempo y la suite de Vitest existente.
+
+La consigna no incluye observaciones individualizadas del docente sobre las etapas anteriores. Si el grupo recibió comentarios por separado, deben añadirse y resolverse antes de entregar.
 
 ---
 
@@ -72,7 +83,19 @@ npm run build
 npm run start:prod
 ```
 
-### 6. Ejecutar Pruebas Unitarias
+### 6. Documentación interactiva OpenAPI
+
+Con la API en ejecución, abre `http://localhost:3000/api/docs` en un navegador. El contrato JSON está disponible en `http://localhost:3000/api/docs-json`. La documentación incluye modelos de entrada, parámetros de consulta, ejemplos de respuestas, errores HTTP y el esquema Bearer JWT.
+
+Para probar una operación protegida desde Swagger:
+
+1. Ejecuta `POST /auth/login` con una cuenta de prueba y copia el valor `accessToken` de la respuesta.
+2. Pulsa **Authorize** en la parte superior de Swagger.
+3. Pega el token sin escribir la palabra `Bearer`; Swagger agrega el prefijo.
+4. Pulsa **Authorize**, cierra el diálogo y ejecuta la operación.
+5. No publiques ni incluyas el token en capturas o archivos versionados.
+
+### 7. Ejecutar Pruebas Unitarias
 
 ```bash
 # Suite completa
@@ -81,15 +104,18 @@ npm run test
 # Caso de uso y controlador de cursos
 npm run test -- src/courses/use-cases/update-course.use-case.spec.ts src/courses/courses.controller.spec.ts
 
+# Reglas de negocio de matrículas con Jest y repositorios simulados
+npm run test:unit:jest
+
 # Cobertura
 npm run test:cov
 ```
 
-Las pruebas usan **Vitest**, que ya está configurado en el proyecto con el patrón `describe`/`it`/`expect` y dobles `vi.fn()`. Las pruebas de `UpdateCourseUseCase` simulan `CourseRepository`; las de `CoursesController` simulan el caso de uso. No inician HTTP ni requieren PostgreSQL.
+La suite general existente usa **Vitest**. Además, `npm run test:unit:jest` ejecuta pruebas unitarias **Jest** del servicio de matrículas con repositorios simulados. Las pruebas de `UpdateCourseUseCase` simulan `CourseRepository`; las de `CoursesController` simulan el caso de uso. Ninguna de estas pruebas unitarias inicia HTTP ni requiere PostgreSQL.
 
 La suite del caso de uso comprueba actualización del docente propietario y de un administrador, `404` para curso inexistente y `403` para docente ajeno, verificando además que los casos rechazados no llaman a `save`. La suite del controlador comprueba la delegación de id, DTO e identidad y que los errores del caso de uso se propaguen.
 
-### 7. Ejecutar pruebas end-to-end
+### 8. Ejecutar pruebas end-to-end
 
 Las pruebas e2e usan PostgreSQL real, pero solo con una base dedicada cuyo nombre termina en `_test`. Nunca configures aquí la base de desarrollo o producción. La configuración de prueba se niega a iniciar si falta alguna variable `E2E_DB_*` o si el nombre no termina en `_test`. El esquema se sincroniza y las tablas de matrículas, cursos y usuarios se limpian antes de cada caso y al finalizar.
 
@@ -116,11 +142,11 @@ $env:E2E_DB_PASSWORD = "REEMPLAZA_CON_TU_PASSWORD_LOCAL"
 npm run test:e2e
 ```
 
-El conjunto cubre `GET /courses` público, `PATCH /courses/:id` sin token (`401`), docente no propietario (`403`) y docente propietario (`200`). Cada prueba crea sus usuarios y curso; el teardown elimina esos datos. Las pruebas e2e usan Jest y Supertest; las pruebas unitarias existentes siguen usando Vitest.
+El conjunto cubre la ruta pública `GET /courses`, el contrato OpenAPI, registro/login y `/auth/me`, DTO inválido (`400`), ruta protegida sin token (`401`), rol insuficiente (`403`), docente no propietario (`403`) y docente propietario (`200`). Cada caso limpia y prepara datos exclusivos de prueba; el teardown también elimina los datos. Las pruebas e2e usan Jest y Supertest.
 
 El e2e sustituye únicamente el rate limiter por un adaptador de prueba sin límites en [`test/e2e-throttler.module.ts`](./test/e2e-throttler.module.ts), porque el paquete actual de throttling CommonJS no carga en Jest junto con NestJS 12 ESM en Node 22. Los guards JWT/roles, el caso de uso y PostgreSQL sí son reales; esta suite no pretende volver a probar la limitación de solicitudes.
 
-### 8. Verificaciones locales equivalentes a CI
+### 9. Verificaciones locales equivalentes a CI
 
 Desde la raíz del repositorio ejecuta, en este orden:
 
@@ -129,6 +155,7 @@ npm ci
 npm audit --omit=dev --audit-level=moderate
 npm run lint
 npm run test
+npm run test:unit:jest
 npm run test:e2e
 npm run build
 ```
@@ -139,25 +166,33 @@ El workflow ejecuta `npm audit --omit=dev --audit-level=moderate` y falla si enc
 
 ---
 
-## 📌 Endpoints Principales
+## 📌 Catálogo de Endpoints
 
-| Método | Endpoint | Descripción | Parámetros Query / Body |
+| Método | Endpoint | Acceso | Descripción / parámetros |
 |---|---|---|---|
-| `GET` | `/` | Comprobación de estado / Bienvenida | Ninguno |
-| `GET` | `/courses` | Listado paginado de cursos | `page`, `limit`, `sortBy`, `order`, `level` |
-| `GET` | `/courses/:id` | Detalle de un curso | Param `id` |
-| `POST` | `/courses` | Crear curso | `{ "title": string, "level": string }` |
-| `PATCH` | `/courses/:id` | Actualizar curso | Campos a actualizar |
-| `DELETE` | `/courses/:id` | Eliminar curso | Param `id` |
-| `GET` | `/students` | Listado de estudiantes | `career`, `semester`, `isActive` |
-| `GET` | `/students/:id` | Detalle de estudiante | Param `id` |
-| `POST` | `/students` | Registrar estudiante | `{ "name", "email", "career", "semester", "age", "isActive" }` |
-| `PATCH` | `/students/:id/status` | Activar/desactivar estudiante | Query `isActive=true/false` |
-| `GET` | `/enrollments` | Búsqueda y filtrado de matrículas | `search`, `studentId`, `courseId`, `activeOnly`, `page`, `limit` |
-| `POST` | `/enrollments` | Registrar matrícula | `{ "studentId": number, "courseId": number }` |
-| `DELETE` | `/enrollments/:id` | Cancelar matrícula | Param `id` |
-| `POST` | `/auth/register` | Registro de usuario | `{ "email": string, "password": string }` |
-| `POST` | `/auth/login` | Inicio de sesión y emisión de token JWT | `{ "email": string, "password": string }` |
+| `GET` | `/` | Público | Mensaje de estado |
+| `GET` | `/welcome` | Público | Mensaje de bienvenida |
+| `GET` | `/courses` | Público | Lista paginada; `page`, `limit`, `sortBy`, `order`, `level` |
+| `GET` | `/courses/:id` | Público | Detalle de curso |
+| `POST` | `/courses` | JWT: `admin`, `teacher` | Crear curso; `title`, `level` |
+| `PATCH` | `/courses/:id` | JWT: `admin`, docente propietario | Actualizar curso; campos opcionales `title`, `level` |
+| `DELETE` | `/courses/:id` | JWT: `admin` | Eliminar curso |
+| `GET` | `/students` | JWT: `admin`, `teacher` | Lista; `career`, `semester`, `isActive` |
+| `GET` | `/students/:id` | JWT: `admin`, `teacher` | Detalle de estudiante |
+| `POST` | `/students` | JWT: `admin` | Crear estudiante; campos documentados en Swagger |
+| `PATCH` | `/students/:id` | JWT: `admin` | Actualizar estudiante |
+| `PATCH` | `/students/:id/status` | JWT: `admin` | Cambiar estado con cuerpo `{ "isActive": boolean }` |
+| `DELETE` | `/students/:id` | JWT: `admin` | Eliminar estudiante activo |
+| `GET` | `/enrollments` | JWT: `admin`, `teacher` | Lista; `search`, `studentId`, `courseId`, `activeOnly`, `page`, `limit` |
+| `GET` | `/students/:studentId/enrollments` | JWT: `admin`, `teacher` | Matrículas del estudiante |
+| `GET` | `/courses/:courseId/enrollments` | JWT: `admin`, `teacher` | Matrículas del curso |
+| `POST` | `/enrollments` | JWT: `admin`, `teacher` | Crear; `studentId`, `courseId` |
+| `DELETE` | `/enrollments/:id` | JWT: `admin`, `teacher` | Cancelar matrícula |
+| `POST` | `/auth/register` | Público | Registrar usuario estudiante |
+| `POST` | `/auth/login` | Público | Inicio de sesión; entrega JWT |
+| `GET` | `/auth/me` | JWT válido | Perfil autenticado |
+| `POST` | `/users` | Público | Crear usuario estudiante (alternativa de registro) |
+| `PATCH` | `/users/:id/role` | JWT: `admin` | Cambiar el rol |
 
 ---
 
@@ -226,6 +261,8 @@ Valida las credenciales del usuario con **bcrypt** y, tras una comprobación exi
 - `teacher` puede crear cursos y actualizar únicamente los cursos cuyo `createdByUserId` coincide con su identidad.
 - `student` no puede realizar operaciones de creación, actualización o eliminación.
 - `DELETE /courses/:id` es una operación exclusiva de administradores.
+- La consulta de estudiantes está limitada a `admin` y `teacher`; crear, modificar, cambiar el estado o eliminar estudiantes requiere `admin`.
+- La consulta y gestión de matrículas requiere `admin` o `teacher`.
 - El registro y login permanecen públicos. El login admite como máximo 5 intentos por minuto por cliente.
 
 ### HTTP, CORS y HTTPS

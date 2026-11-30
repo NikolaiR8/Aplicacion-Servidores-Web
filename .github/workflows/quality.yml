@@ -51,6 +51,9 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
+      - name: Run Jest business-rule tests
+        run: npm run test:unit:jest
+
       - name: Run end-to-end tests
         run: npm run test:e2e
 

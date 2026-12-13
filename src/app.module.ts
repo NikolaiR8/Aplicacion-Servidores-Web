@@ -15,6 +15,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware.js';
+import { InitialSchema1700000000000 } from './database/migrations/1700000000000-InitialSchema.js';
+import { DemoSeedService } from './database/demo-seed.service.js';
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
         JWT_SECRET: Joi.string().min(32).required(),
         JWT_EXPIRES_IN: Joi.string().default('15m'),
         CORS_ORIGINS: Joi.string().default('http://localhost:5173'),
+        PUBLIC_API_URL: Joi.string().uri().optional().allow(''),
+        DEMO_SEED_PASSWORD: Joi.string().min(8).optional().allow(''),
       }),
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
@@ -57,6 +61,8 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
           database,
           autoLoadEntities: true,
           synchronize: ['development', 'test'].includes(nodeEnv),
+          migrations: [InitialSchema1700000000000],
+          migrationsRun: nodeEnv === 'production',
         };
       },
     }),
@@ -70,6 +76,7 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
   providers: [
     AppService,
     WelcomeService,
+    DemoSeedService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

@@ -1,0 +1,12 @@
+.git
+.env*
+.dockerignore
+node_modules
+dist
+coverage
+test
+docs
+postman
+scripts
+*.log
+tsconfig.build.tsbuildinfo

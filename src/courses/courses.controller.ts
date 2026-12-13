@@ -38,7 +38,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
-@Controller('courses')
+@Controller({ path: 'courses', version: '1' })
 @ApiTags('Cursos')
 export class CoursesController {
   constructor(
@@ -50,7 +50,12 @@ export class CoursesController {
   @ApiOperation({
     summary: 'Listar cursos públicamente con paginación y filtros.',
   })
-  @ApiQuery({ name: 'level', required: false, type: String, example: 'beginner' })
+  @ApiQuery({
+    name: 'level',
+    required: false,
+    type: String,
+    example: 'beginner',
+  })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({
     name: 'limit',

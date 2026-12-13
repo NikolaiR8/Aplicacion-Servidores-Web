@@ -1,0 +1,205 @@
+{
+  "info": {
+    "_postman_id": "c0f56a14-8dc6-4d02-975d-3924dc8c6106",
+    "name": "CourseHub API - Semana 14 (v1)",
+    "description": "Flujo local: registro de cuenta de prueba, login, lectura pública, perfil protegido y rechazo por rol. Importa también el environment template. El archivo de colección no contiene contraseñas ni tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Registrar estudiante de prueba",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uniqueId = pm.variables.replaceIn('{{$guid}}');",
+              "pm.environment.set('testEmail', `coursehub-${uniqueId}@example.test`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Registro responde 201 Created', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const user = pm.response.json();",
+              "  pm.expect(user.email).to.eql(pm.environment.get('testEmail'));",
+              "  pm.expect(user.role).to.eql('student');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/auth/register",
+        "description": "Genera un correo único de prueba. testPassword debe configurarse como valor secreto local en el environment importado."
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Iniciar sesión y guardar JWT localmente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login responde 200 y entrega access token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.environment.set('accessToken', result.accessToken);",
+              "  pm.environment.set('testEmail', result.user.email);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/auth/login",
+        "description": "Guarda el JWT en la variable secreta accessToken del environment seleccionado; no imprime ni guarda el token en la colección."
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Leer cursos públicos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET cursos responde 200 con una lista', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().items).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/courses?page=1&limit=10",
+        "description": "Lectura pública de cursos; el contrato OpenAPI describe filtros, paginación y respuesta."
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Consultar perfil protegido con Bearer JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Perfil protegido responde 200 para el usuario autenticado', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().email).to.eql(pm.environment.get('testEmail'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/auth/me",
+        "description": "Operación protegida exitosa. Swagger documenta Bearer JWT y la respuesta del perfil."
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Rechazar creación de curso para rol student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El rol student recibe 403 Forbidden', function () {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().statusCode).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Curso de demostración\",\n  \"level\": \"beginner\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/courses",
+        "description": "Comprueba que una ruta protegida rechaza el rol student. El contrato documenta el requisito Bearer y la respuesta 403."
+      },
+      "response": []
+    }
+  ]
+}

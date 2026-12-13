@@ -5,12 +5,14 @@ import { CreateCourseDto } from './dto/create-course.dto.js';
 import { CoursesQueryDto } from './dto/courses-query.dto.js';
 import { Course } from './entities/course.entity.js';
 import { AuthenticatedUser } from '../auth/authenticated-user.interface.js';
+import { CoursesGateway } from './courses.gateway.js';
 
 @Injectable()
 export class CoursesService {
   constructor(
     @InjectRepository(Course)
     private readonly coursesRepository: Repository<Course>,
+    private readonly coursesGateway: CoursesGateway,
   ) {}
 
   async findAll(query: CoursesQueryDto = new CoursesQueryDto()) {
@@ -38,12 +40,14 @@ export class CoursesService {
     return course;
   }
 
-  create(dto: CreateCourseDto, actor: AuthenticatedUser) {
+  async create(dto: CreateCourseDto, actor: AuthenticatedUser) {
     const course = this.coursesRepository.create({
       ...dto,
       createdBy: { id: actor.id },
     });
-    return this.coursesRepository.save(course);
+    const savedCourse = await this.coursesRepository.save(course);
+    this.coursesGateway.notifyCourseCreated(savedCourse);
+    return savedCourse;
   }
 
   async remove(id: number) {

@@ -25,7 +25,7 @@ import {
   ApiConflictResponse,
 } from '@nestjs/swagger';
 
-@Controller('auth')
+@Controller({ path: 'auth', version: '1' })
 @ApiTags('Autenticación')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

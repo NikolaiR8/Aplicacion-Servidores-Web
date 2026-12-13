@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { HttpErrorFilter } from './common/filters/http-error.filter.js';
 import { TimingInterceptor } from './common/interceptors/timing.interceptor.js';
 import { configureSwagger } from './common/configure-swagger.js';
+import { configureApiVersioning } from './common/configure-api-versioning.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,11 +30,14 @@ async function bootstrap() {
 
   app.enableCors({
     origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  configureSwagger(app);
+  const publicApiUrl = configService.get<string>('PUBLIC_API_URL');
+
+  configureApiVersioning(app);
+  configureSwagger(app, publicApiUrl);
 
   await app.listen(port);
 }

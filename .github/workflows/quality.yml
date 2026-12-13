@@ -8,6 +8,7 @@ on:
 
 jobs:
   verify:
+    name: API · Lint, Tests, E2E y Build
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -39,7 +40,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install API dependencies
         run: npm ci
 
       - name: Audit production dependencies
@@ -48,7 +49,7 @@ jobs:
       - name: Run static analysis
         run: npm run lint
 
-      - name: Run unit tests
+      - name: Run unit tests (Vitest)
         run: npm run test
 
       - name: Run Jest business-rule tests
@@ -57,5 +58,44 @@ jobs:
       - name: Run end-to-end tests
         run: npm run test:e2e
 
-      - name: Build application
+      - name: Build API
         run: npm run build
+
+  verify-client:
+    name: Client · Typecheck, Tests y Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        run: npm ci
+
+      - name: Typecheck client
+        run: npm run typecheck
+
+      - name: Run client unit tests
+        run: npm run test
+
+      - name: Build client
+        run: npm run build
+
+  verify-compose:
+    name: Containers · Validate Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate compose.yaml syntax
+        run: docker compose --env-file .env.docker.example config > /dev/null

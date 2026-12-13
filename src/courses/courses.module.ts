@@ -7,18 +7,20 @@ import { AuthModule } from '../auth/auth.module.js';
 import { COURSE_REPOSITORY } from './courses.repository.js';
 import { TypeOrmCourseRepository } from './typeorm-course.repository.js';
 import { UpdateCourseUseCase } from './use-cases/update-course.use-case.js';
+import { CoursesGateway } from './courses.gateway.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Course]), AuthModule],
   controllers: [CoursesController],
   providers: [
     CoursesService,
+    CoursesGateway,
     UpdateCourseUseCase,
     {
       provide: COURSE_REPOSITORY,
       useClass: TypeOrmCourseRepository,
     },
   ],
-  exports: [CoursesService], 
+  exports: [CoursesService],
 })
 export class CoursesModule {}

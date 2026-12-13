@@ -1,0 +1,61 @@
+databases:
+  - name: coursehub-db
+    plan: free
+    databaseName: coursehub
+    user: coursehub
+
+services:
+  - type: web
+    name: coursehub-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /v1/
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: DB_HOST
+        fromDatabase:
+          name: coursehub-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: coursehub-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: coursehub-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: coursehub-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: coursehub-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+
+  - type: web
+    name: coursehub-client
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

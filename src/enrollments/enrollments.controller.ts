@@ -33,7 +33,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
-@Controller()
+@Controller({ version: '1' })
 @ApiTags('Matrículas')
 export class EnrollmentsController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}

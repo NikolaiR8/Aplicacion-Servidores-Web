@@ -35,10 +35,10 @@ flowchart LR
 
 | Servicio | Desarrollo Local | Docker Compose (Local) | Producción (Ejemplo Render / Vercel) |
 |---|---|---|---|
-| **Cliente Web (React)** | `http://localhost:5173` | `http://localhost:5173` | `https://<tu-cliente>.onrender.com` o `https://<tu-app>.vercel.app` |
-| **API NestJS (`/v1`)** | `http://localhost:3000/v1` | `http://localhost:3001/v1` | `https://<tu-api>.onrender.com/v1` |
-| **Swagger / OpenAPI** | `http://localhost:3000/api/docs` | `http://localhost:3001/api/docs` | `https://<tu-api>.onrender.com/api/docs` |
-| **Contrato OpenAPI JSON** | `http://localhost:3000/api/docs-json` | `http://localhost:3001/api/docs-json` | `https://<tu-api>.onrender.com/api/docs-json` |
+| **Cliente Web (React)** | `http://localhost:5173` | `http://localhost:5173` | `https://coursehub-client.onrender.com` |
+| **API NestJS (`/v1`)** | `http://localhost:3000/v1` | `http://localhost:3001/v1` | `https://coursehub-api-20g4.onrender.com/v1` |
+| **Swagger / OpenAPI** | `http://localhost:3000/api/docs` | `http://localhost:3001/api/docs` | `https://coursehub-api-20g4.onrender.com/api/docs` |
+| **Contrato OpenAPI JSON** | `http://localhost:3000/api/docs-json` | `http://localhost:3001/api/docs-json` | `https://coursehub-api-20g4.onrender.com/api/docs-json` |
 
 > [!IMPORTANT]
 > **Alineación CORS**: La variable `CORS_ORIGINS` de la API debe contener exactamente el origen (esquema + dominio + puerto, sin `/` final) desde el cual se ejecuta el cliente web. Ejemplo local: `CORS_ORIGINS=http://localhost:5173,http://localhost:3001`. En producción: `CORS_ORIGINS=https://<tu-cliente-publicado>`.
@@ -203,7 +203,7 @@ El repositorio incluye configuraciones listas para despliegue público:
 
 | Integrante | Responsabilidades en el proyecto | Evidencia en repositorio / commits |
 |---|---|---|
-| Nikolái Molina | Arquitectura NestJS, seguridad JWT/RBAC, migraciones y despliegue API | `src/auth/`, `src/database/`, `Dockerfile` |
-| Erick Vilela | Cliente React + Vite + TypeScript, Context API, cliente Fetch y manejo de errores | `client/src/api/`, `client/src/context/`, `client/src/pages/` |
-| Germán Frías | Contenedores Docker Compose, pruebas unitarias/e2e y pipeline CI GitHub Actions | `compose.yaml`, `test/`, `.github/workflows/quality.yml` |
-| Diogo Sánchez | Documentación Swagger/README, validación de flujos e informe final | `src/common/configure-swagger.ts`, `README.md`, `docs/` |
+| Nikolái Molina | Cliente web React, Docker y Compose, CI, documentación y despliegue | `client/`, `compose.yaml`, `.github/workflows/`, `render.yaml` |
+| Erick Vilela | Aviso de demora en el inicio de sesión | `client/src/pages/LoginPage.tsx` |
+| Germán Frías | Servidor de producción por defecto en Swagger | `src/common/configure-swagger.ts` |
+| Diogo Sánchez | URLs de producción y tabla de responsabilidades en el README | `README.md` |
